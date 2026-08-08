@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HealthClaim AI Verification - WhatsApp Chatbot</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background-color: #111b21;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .wa-container {
+            width: 100%;
+            max-width: 900px;
+            height: 100vh;
+            max-height: 950px;
+            background-color: #0b141a;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            position: relative;
+        }
+
+        @media (min-width: 768px) {
+            .wa-container {
+                height: 94vh;
+                border-radius: 16px;
+                overflow: hidden;
+            }
+        }
+
+        /* WA Header */
+        .wa-header {
+            background-color: #202c33;
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #2a3942;
+            z-index: 10;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .bot-avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #00a884, #054740);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 20px;
+            box-shadow: 0 2px 8px rgba(0,168,132,0.3);
+        }
+
+        .bot-info h2 {
+            color: #e9edef;
+            font-size: 16px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .verified-badge {
+            color: #00a884;
+            font-size: 14px;
+        }
+
+        .bot-status {
+            color: #8696a0;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background-color: #00a884;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 18px;
+            color: #aebac1;
+            font-size: 18px;
+            cursor: pointer;
+        }
+
+        /* Chat Area */
+        .chat-area {
+            flex: 1;
+            background-color: #0b141a;
+            background-image: radial-gradient(#1f2c34 1px, transparent 0);
+            background-size: 24px 24px;
+            overflow-y: auto;
+            padding: 20px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            scroll-behavior: smooth;
+        }
+
+        .chat-area::-webkit-scrollbar {
+            width: 6px;
+        }
+        .chat-area::-webkit-scrollbar-thumb {
+            background-color: #374248;
+            border-radius: 3px;
+        }
+
+        .date-divider {
+            align-self: center;
+            background-color: #182229;
+            color: #8696a0;
+            font-size: 11px;
+            padding: 6px 14px;
+            border-radius: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin: 8px 0;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+        }
+
+        /* Message Bubbles */
+        .msg-bubble {
+            max-width: 85%;
+            padding: 12px 16px;
+            border-radius: 12px;
+            position: relative;
+            font-size: 14px;
+            line-height: 1.5;
+            animation: fadeIn 0.25s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .msg-user {
+            align-self: flex-end;
+            background-color: #005c4b;
+            color: #e9edef;
+            border-top-right-radius: 2px;
+        }
+
+        .msg-bot {
+            align-self: flex-start;
+            background-color: #202c33;
+            color: #d1d7db;
+            border-top-left-radius: 2px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .msg-meta {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 4px;
+            font-size: 11px;
+            color: #8696a0;
+            margin-top: 6px;
+        }
+
+        .blue-ticks {
+            color: #53bdeb;
+            font-size: 12px;
+        }
+
+        /* RAG Card Components */
+        .rag-card {
+            margin-top: 8px;
+            border-radius: 8px;
+            background-color: #111b21;
+            padding: 14px;
+            border-left: 4px solid #00a884;
+        }
+
+        .risk-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .risk-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+            color: #fff;
+            text-transform: uppercase;
+        }
+
+        .verification-tag {
+            font-size: 12px;
+            font-weight: 600;
+            color: #e9edef;
+            background-color: #2a3942;
+            padding: 4px 10px;
+            border-radius: 6px;
+        }
+
+        .explanation-text {
+            color: #d1d7db;
+            margin-bottom: 12px;
+            font-size: 13.5px;
+        }
+
+        .evidence-section {
+            margin-top: 10px;
+            border-top: 1px solid #222d34;
+            padding-top: 10px;
+        }
+
+        .evidence-title {
+            font-size: 12px;
+            color: #8696a0;
+            font-weight: 600;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+
+        .evidence-item {
+            background-color: #182229;
+            padding: 8px 12px;
+            border-radius: 6px;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: background 0.2s;
+        }
+
+        .evidence-item:hover {
+            background-color: #222d34;
+        }
+
+        .evidence-link {
+            color: #53bdeb;
+            text-decoration: none;
+            font-size: 12.5px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            max-width: 80%;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .evidence-platform {
+            background-color: #005c4b;
+            color: #25d366;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        /* Quick Suggestions Chips */
+        .quick-suggestions {
+            padding: 8px 16px;
+            background-color: #111b21;
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            border-top: 1px solid #202c33;
+        }
+
+        .quick-suggestions::-webkit-scrollbar {
+            display: none;
+        }
+
+        .chip {
+            background-color: #202c33;
+            color: #00a884;
+            border: 1px solid #2a3942;
+            padding: 6px 14px;
+            border-radius: 18px;
+            font-size: 12px;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .chip:hover {
+            background-color: #00a884;
+            color: #fff;
+        }
+
+        /* WA Input Bar */
+        .wa-input-bar {
+            background-color: #202c33;
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .input-actions {
+            color: #8696a0;
+            font-size: 20px;
+            cursor: pointer;
+        }
+
+        .wa-input-box {
+            flex: 1;
+            background-color: #2a3942;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 16px;
+            color: #e9edef;
+            font-size: 14.5px;
+            outline: none;
+        }
+
+        .wa-input-box::placeholder {
+            color: #8696a0;
+        }
+
+        .send-btn {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background-color: #00a884;
+            color: #fff;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.15s;
+        }
+
+        .send-btn:hover {
+            transform: scale(1.06);
+        }
+
+        /* Typing Indicator */
+        .typing {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 8px 12px;
+        }
+
+        .typing span {
+            width: 6px;
+            height: 6px;
+            background-color: #8696a0;
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+
+        .typing span:nth-child(1) { animation-delay: -0.32s; }
+        .typing span:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1.0); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="wa-container">
+    <!-- Header WA -->
+    <div class="wa-header">
+        <div class="header-left">
+            <div class="bot-avatar">
+                <i class="fa-solid fa-user-doctor"></i>
+            </div>
+            <div class="bot-info">
+                <h2>HealthClaim AI <i class="fa-solid fa-circle-check verified-badge"></i></h2>
+                <div class="bot-status"><span class="status-dot"></span> Online • RAG System ChromaDB</div>
+            </div>
+        </div>
+        <div class="header-actions">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <i class="fa-solid fa-ellipsis-vertical"></i>
+        </div>
+    </div>
+
+    <!-- Chat Area -->
+    <div class="chat-area" id="chatArea">
+        <div class="date-divider">HARI INI</div>
+
+        <!-- Bot Welcome Message -->
+        <div class="msg-bubble msg-bot">
+            👋 Halo! Saya **HealthClaim AI Verification Bot** berbasis **RAG (Retrieval-Augmented Generation)**.
+            <br><br>
+            Ketik atau tempel klaim kesehatan yang ingin Anda verifikasi (misalnya tentang obat herbal, vaksin, atau klaim medis). Saya akan memeriksa bukti rujukan resmi dari **Kemenkes RI**, **BPOM RI**, **WHO Indonesia**, dan **TurnBackHoax**.
+            <div class="msg-meta">
+                <span id="welcomeTime">10:00</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Suggestion Chips -->
+    <div class="quick-suggestions" id="quickSuggestions">
+        <div class="chip" onclick="sendQuickClaim('Apakah obat herbal bisa menyembuhkan diabetes tanpa cuci darah?')">💊 Herbal Diabetes</div>
+        <div class="chip" onclick="sendQuickClaim('Vaksin covid-19 menyebabkan serangan jantung dan kematian')">💉 Isu Vaksin</div>
+        <div class="chip" onclick="sendQuickClaim('Pemanis buatan aspartam aman dikonsumsi menurut BPOM')">🥤 Keamanan Pemanis</div>
+        <div class="chip" onclick="sendQuickClaim('Suplemen vitamin B6 ditarik dari peredaran karena berbahaya')">💊 Suplemen B6</div>
+    </div>
+
+    <!-- WA Input Bar -->
+    <div class="wa-input-bar">
+        <div class="input-actions">
+            <i class="fa-regular fa-face-smile"></i>
+            <i class="fa-solid fa-paperclip"></i>
+        </div>
+        <input type="text" class="wa-input-box" id="claimInput" placeholder="Ketik klaim kesehatan untuk diverifikasi..." onkeypress="handleKeyPress(event)">
+        <button class="send-btn" id="sendBtn" onclick="submitClaim()">
+            <i class="fa-solid fa-paper-plane"></i>
+        </button>
+    </div>
+</div>
+
+<script>
+    document.getElementById("welcomeTime").innerText = getCurrentTime();
+
+    function getCurrentTime() {
+        const now = new Date();
+        return now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function handleKeyPress(e) {
+        if (e.key === 'Enter') {
+            submitClaim();
+        }
+    }
+
+    function sendQuickClaim(text) {
+        document.getElementById("claimInput").value = text;
+        submitClaim();
+    }
+
+    function submitClaim() {
+        const input = document.getElementById("claimInput");
+        const claimText = input.value.trim();
+        if (!claimText) return;
+
+        // 1. Tampilkan pesan user
+        appendUserMessage(claimText);
+        input.value = "";
+
+        // 2. Tampilkan typing indicator
+        const typingId = appendTypingIndicator();
+
+        // 3. Panggil API RAG Backend
+        fetch("/api/analyze", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ claim: claimText })
+        })
+        .then(res => res.json())
+        .then(data => {
+            removeTypingIndicator(typingId);
+            appendBotResponse(data);
+        })
+        .catch(err => {
+            removeTypingIndicator(typingId);
+            appendBotErrorMessage("Gagal terhubung ke server RAG system. Pastikan server Flask berjalan.");
+        });
+    }
+
+    function appendUserMessage(text) {
+        const chatArea = document.getElementById("chatArea");
+        const msgDiv = document.createElement("div");
+        msgDiv.className = "msg-bubble msg-user";
+        msgDiv.innerHTML = `
+            ${escapeHtml(text)}
+            <div class="msg-meta">
+                <span>${getCurrentTime()}</span>
+                <i class="fa-solid fa-check-double blue-ticks"></i>
+            </div>
+        `;
+        chatArea.appendChild(msgDiv);
+        chatArea.scrollTop = chatArea.scrollHeight;
+    }
+
+    function appendTypingIndicator() {
+        const chatArea = document.getElementById("chatArea");
+        const id = "typing_" + Date.now();
+        const msgDiv = document.createElement("div");
+        msgDiv.className = "msg-bubble msg-bot";
+        msgDiv.id = id;
+        msgDiv.innerHTML = `
+            <div class="typing">
+                <span></span><span></span><span></span>
+                <span style="font-size:12px; color:#8696a0; margin-left:6px;">Mencari bukti di ChromaDB...</span>
+            </div>
+        `;
+        chatArea.appendChild(msgDiv);
+        chatArea.scrollTop = chatArea.scrollHeight;
+        return id;
+    }
+
+    function removeTypingIndicator(id) {
+        const el = document.getElementById(id);
+        if (el) el.remove();
+    }
+
+    function appendBotResponse(data) {
+        const chatArea = document.getElementById("chatArea");
+        const msgDiv = document.createElement("div");
+        msgDiv.className = "msg-bubble msg-bot";
+
+        const riskColor = data.warna_risiko || "#0d6efd";
+        const riskLevel = data.tingkat_risiko || "Rendah";
+        const verificationStatus = data.status_verifikasi || "BELUM TERBUKTI";
+        const explanation = formatMarkdown(data.penjelasan_kontekstual || "");
+
+        let sourcesHtml = "";
+        if (data.sumber_rujukan && data.sumber_rujukan.length > 0) {
+            sourcesHtml += `
+                <div class="evidence-section">
+                    <div class="evidence-title"><i class="fa-solid fa-bookmark"></i> Sumber Rujukan Resmi (RAG):</div>
+            `;
+            data.sumber_rujukan.forEach(src => {
+                sourcesHtml += `
+                    <div class="evidence-item">
+                        <a href="${src.url}" target="_blank" class="evidence-link">
+                            <i class="fa-solid fa-arrow-up-right-from-square"></i> ${escapeHtml(src.title)}
+                        </a>
+                        <span class="evidence-platform">${src.platform}</span>
+                    </div>
+                `;
+            });
+            sourcesHtml += `</div>`;
+        }
+
+        msgDiv.innerHTML = `
+            <div class="rag-card" style="border-left-color: ${riskColor};">
+                <div class="risk-header">
+                    <span class="risk-badge" style="background-color: ${riskColor};">
+                        <i class="fa-solid fa-shield-halved"></i> Risiko: ${riskLevel}
+                    </span>
+                    <span class="verification-tag">${verificationStatus}</span>
+                </div>
+                <div class="explanation-text">${explanation}</div>
+                ${sourcesHtml}
+            </div>
+            <div class="msg-meta">
+                <span>${getCurrentTime()}</span>
+            </div>
+        `;
+
+        chatArea.appendChild(msgDiv);
+        chatArea.scrollTop = chatArea.scrollHeight;
+    }
+
+    function appendBotErrorMessage(text) {
+        const chatArea = document.getElementById("chatArea");
+        const msgDiv = document.createElement("div");
+        msgDiv.className = "msg-bubble msg-bot";
+        msgDiv.innerHTML = `
+            ⚠️ ${text}
+            <div class="msg-meta"><span>${getCurrentTime()}</span></div>
+        `;
+        chatArea.appendChild(msgDiv);
+        chatArea.scrollTop = chatArea.scrollHeight;
+    }
+
+    function escapeHtml(text) {
+        return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function formatMarkdown(text) {
+        let formatted = text
+            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+            .replace(/\*(.*?)\*/g, '<em>$1</em>')
+            .replace(/\n\n/g, '<br><br>')
+            .replace(/\n/g, '<br>');
+        return formatted;
+    }
+</script>
+
+</body>
+</html>

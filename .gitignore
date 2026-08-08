@@ -1,0 +1,29 @@
+# Virtual Environment
+venv/
+.venv/
+env/
+scraper_klaim_kesehatan/venv/
+
+# Python Cache
+__pycache__/
+*.pyc
+**/__pycache__/
+
+# Vector Database & DB Lokal
+chroma_db/
+scraper_klaim_kesehatan/chroma_db/
+*.db
+*.sqlite
+
+# Environment Variables & Secrets
+.env
+*.env
+secrets.json
+
+# Dokumen & File Non-Kode Lokal
+*.docx
+*.pdf
+*.log
+
+# Output Log / Scratch
+*.tmp
